@@ -15,7 +15,8 @@ router = APIRouter(
 def get_posts(db: Session = Depends(get_db), current_user: int = Depends(oauth2.get_current_user)):
     # cursor.execute("""SELECT * FROM posts """)
     # posts =cursor.fetchall()
-    posts = db.query(models.Post).all()
+
+    posts = db.query(models.Post).filter(models.Post.owner_id==current_user.id).all() #This will return all the posts that belong to the current user. The current user is obtained from the oauth2.get_current_user function, which is called by the Depends function. The Depends function is used to declare a dependency on a function that returns a value. In this case, we are declaring a dependency on the oauth2.get_current_user function, which returns the current user object. The current user object is obtained from the JWT token that is sent in the Authorization header of the request. The JWT token is decoded and verified by the oauth2.get_current_user function, which returns the current user object if the token is valid, or raises an HTTPException if the token is invalid.
     return  posts
 
 
@@ -47,6 +48,9 @@ def get_post(id: int, response: Response, db: Session = Depends(get_db), current
         #eturn {"message": f"post with id: {id} was not found"}
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                             detail = f"post with id: {id} was not found")
+    if post.owner_id != current_user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="Not authorized to perform requested action") #
     return  post
 
 
@@ -60,6 +64,9 @@ def delete_post(id: int,db: Session = Depends(get_db), current_user: int = Depen
     if not post.first():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                             detail = f"post with id: {id} was not found")
+    if post.first().owner_id != current_user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="Not authorized to perform requested action")
     post.delete(synchronize_session=False)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -76,6 +83,9 @@ def update_post(id: int, post: schemas.PostCreate,db: Session = Depends(get_db),
     if not posts:
         raise HTTPException(status_code = status.HTTP_404_NOT_FOUND,
                             detail = f"post with id: {id} was not found")
+    if posts.owner_id != current_user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="Not authorized to perform requested action") #
     updated_post.update(post.dict(),synchronize_session=False)
     db.commit()
     return updated_post.first()
