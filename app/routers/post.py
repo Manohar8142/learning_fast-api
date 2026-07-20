@@ -2,7 +2,7 @@ from .. import models, schemas
 from sqlalchemy.orm import Session
 from fastapi import APIRouter, Depends, status, HTTPException, Response, FastAPI
 from ..database import get_db
-from typing import List
+from typing import List, Optional
 from .. import oauth2
 
 router = APIRouter(
@@ -12,11 +12,11 @@ router = APIRouter(
 )
 
 @router.get("/",response_model=List[schemas.Post])
-def get_posts(db: Session = Depends(get_db), current_user: int = Depends(oauth2.get_current_user)):
+def get_posts(db: Session = Depends(get_db), current_user: int = Depends(oauth2.get_current_user),limit: int = 10,skip: int=0,search: Optional[str]=""):
     # cursor.execute("""SELECT * FROM posts """)
     # posts =cursor.fetchall()
 
-    posts = db.query(models.Post).filter(models.Post.owner_id==current_user.id).all() #This will return all the posts that belong to the current user. The current user is obtained from the oauth2.get_current_user function, which is called by the Depends function. The Depends function is used to declare a dependency on a function that returns a value. In this case, we are declaring a dependency on the oauth2.get_current_user function, which returns the current user object. The current user object is obtained from the JWT token that is sent in the Authorization header of the request. The JWT token is decoded and verified by the oauth2.get_current_user function, which returns the current user object if the token is valid, or raises an HTTPException if the token is invalid.
+    posts = db.query(models.Post).filter(models.Post.title.contains(search)).limit(limit).offset(skip).all() #This will return all the posts that belong to the current user. The current user is obtained from the oauth2.get_current_user function, which is called by the Depends function. The Depends function is used to declare a dependency on a function that returns a value. In this case, we are declaring a dependency on the oauth2.get_current_user function, which returns the current user object. The current user object is obtained from the JWT token that is sent in the Authorization header of the request. The JWT token is decoded and verified by the oauth2.get_current_user function, which returns the current user object if the token is valid, or raises an HTTPException if the token is invalid.
     return  posts
 
 

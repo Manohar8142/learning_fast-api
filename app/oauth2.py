@@ -4,13 +4,16 @@ from app import schemas, database, models
 from sqlalchemy.orm import Session
 from fastapi import Depends, status, HTTPException
 from fastapi.security import OAuth2PasswordBearer
+from .config import settings
 #SECRET_KEY
 #ALGORITHM
 #EXPIRATION TIME -  This tells how long the token will be valid for. After this time,the token will expire and thye user will have to login again to get a new token. 
-SECRET_KEY = "09d25e094faa6ca2556c818166b7a9563b93f7099f6f0f4caa6cf63b88e8d3e7"
-ALGORITHM = "HS256"
+SECRET_KEY = settings.secret_key
+ALGORITHM = settings.algorithm
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
-ACCESS_TOKEN_EXPIRE_MINUTES =60
+ACCESS_TOKEN_EXPIRE_MINUTES = settings.access_token_expire_minutes
+
+
 
 def create_access_token(data: dict):
     to_encode = data.copy()
